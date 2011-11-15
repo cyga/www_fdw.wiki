@@ -17,30 +17,32 @@ Main complexity here is to build easy interface for wide range of web services. 
 
 Each FDW will have following configuration options:
 
-* uri - base URI for web service;
-* uri_select - part of URI for selection command, default - "";
-* uri_insert - part of URI for insert command, default - "" (reserved for future);
-* uri_delete - part of URI for delete command, default - "" (reserved for future);
-* uri_update - part of URI for update command, default - "" (reserved for future);
-* method_select - http method for select command, default value - "GET";
-* method_insert - http method for insert command, default value - "PUT";
-* method_delete - http method for delete command, default value - "DELETE";
-* method_update - http method for update command, default value - "POST";
-* request_serialize_callback - callback for forming request (for non standard cases, will be covered later);
-* request_serialize_type - type which shows how quals are passed to the request_serialize_callback, possible value:
-    * log - default, same serialization as with debug_print_parse option;
-    * null - doesn't specify it and pass as null value;
-    * json - tree is serialized into json string (TODO: description here);
-    * xml - tree is serialized into xml string (TODO: description here);
-* response_type - web service response content type, possible values:
-    * json - default value;
-    * xml;
-    * other;
-* response_deserialize_callback - callback for parsing responses of "other" type;
-* response_iterate_callback - callback for extracting/iterating rows from response.
+* __uri__ - base URI for web service;
+* __uri_select__ - part of URI for selection command, default - "";
+* __uri_insert__ - part of URI for insert command, default - "" (reserved for future);
+* __uri_delete__ - part of URI for delete command, default - "" (reserved for future);
+* __uri_update__ - part of URI for update command, default - "" (reserved for future);
+* __method_select__ - http method for select command, default value - "GET";
+* __method_insert__ - http method for insert command, default value - "PUT";
+* __method_delete__ - http method for delete command, default value - "DELETE";
+* __method_update__ - http method for update command, default value - "POST";
+* __request_serialize_callback__ - callback for forming request (for non standard cases, will be covered later);
+* __request_serialize_type__ - type which shows how quals are passed to the request_serialize_callback, possible value:
+    * __log__ - default, same serialization as with debug_print_parse option;
+    * __null__ - doesn't specify it and pass as null value;
+    * __json__ - tree is serialized into json string;
+    * __xml__ - tree is serialized into xml string;
+* request_serialize_human_readable - formatted/intended quals, possible value:
+    * __0__ - no;
+    * __1__ - yes;
+* __response_type__ - web service response content type, possible values:
+    * __json__ - default value;
+    * __xml__;
+    * __other__;
+* __response_deserialize_callback__ - callback for parsing responses of "other" type;
+* __response_iterate_callback__ - callback for extracting/iterating rows from response.
 
 # Commands
-
 
 There is following correspondence between sql commands and http methods:
 
@@ -56,60 +58,62 @@ In the current version (postgres 9.1) there is no implementation for FDW INSERT/
 # Request
 
 Since all request parameters to web service are pairs (key,value), therefore default behavior for request preparation is:
-pack pairs (column, value) from sql query as "column=pair". Operators differ from "=" will raise an error (if request_serialize_callback wasn't specified).
 
-request_serialize_callback is designed for non standard request preparation (aliases for parameters, default parameters etc). Also it give a way to form url string.
+pack pairs (column, value) from sql query as "column=pair". Operators differ from "=" will raise an error (if __request_serialize_callback__ wasn't specified).
+
+__request_serialize_callback__ is designed for non standard request preparation (aliases for parameters, default parameters etc). Also it gives a way to form url string or specify post data.
 
 # Response
 
-In case response type is one of:
+If __response_deserialize_callback__ is specialized it will be called. It's return value is array of result rows.
 
-* json
-* xml
-* yaml
+Other way if response type is one of:
 
-response will be parsed and response elements will be casted to postgres types.
-If response_iterate_callback is specified it will be called from IterateForeignScan_function with result structure and bigint iterator.
-Other way first array (if it has all elements of the same type/structure) will be returned (breadth-first search).
+* __json__
+* __xml__
 
-postgres has following data types which will cover needed data structures:
+response will be auto parsed. First array (with all elements of the same type/structure) will be returned (breadth-first search).
 
-* strings/numbers/boolean/NULL;
-* [arrays](http://www.postgresql.org/docs/9.1/interactive/arrays.html);
-* [composite type](http://www.postgresql.org/docs/9.1/interactive/rowtypes.html).
+For __other__ response type there is no auto parsing and __response_deserialize_callback__ has to be specialized.
 
-In case of "other" response type response_deserialize_callback will be called. It's return value is array of result rows.
+If __response_iterate_callback__ is specified it will be called from `IterateForeignScan` function with current tuple.
 
 # Callbacks
 
 Example:
 
-    CREATE OR REPLACE FUNCTION example_response_iterate_callback(e anyelement, idx bigint) RETURNS g AS $$
+    CREATE OR REPLACE FUNCTION test_response_deserialize_callback(options WWWFdwOptions, response xml)
+        RETURNS SETOF www_fdw_test AS $$
     DECLARE
-        r	g;
+        rows RECORD;
+        title text;
+        link text;
+        snippet text;
+        r RECORD;
     BEGIN
-	BEGIN
-		IF idx > array_length(e.items, 1) THEN
-			RETURN	NULL;
-		END IF;
-		r.title	:= e.items[idx].title;
-		r.link	:= e.items[idx].link;
-		r.snippet	:= e.items[idx].snippet;
-	EXCEPTION
-		WHEN OTHERS THEN
-			RAISE EXCEPTION 'error occured, sqlstate: %', SQLSTATE;
-	END;
-	RETURN	r;
+        RAISE DEBUG 'options parameter: %', options;
+        RAISE DEBUG 'response parameter: %', response;
+        FOR rows IN SELECT unnest(xpath('/doc/rows/row', response)) LOOP
+            title := (xpath('/row/title/text()', rows.unnest))[1];
+            link := (xpath('/row/link/text()', rows.unnest))[1];
+            snippet := (xpath('/row/snippet/text()', rows.unnest))[1];
+            r := ROW(title, link, snippet);
+            RETURN NEXT r;
+        END LOOP;
     END; $$ LANGUAGE PLPGSQL;
 
-Function is passed as FDW option:
+Callback function name is passed as FDW option:
 
     CREATE SERVER www_server FOREIGN DATA WRAPPER www_fdw OPTIONS
-        (response_iterate_callback 'example_response_iterate_callback($1,$2)');
+        (response_iterate_callback 'example_response_iterate_callback');
 
 Call to this function is implemented through [SPI](http://www.postgresql.org/docs/9.1/interactive/spi.html).
 
+More callback examples can be found at [Examples](https://github.com/cyga/www_fdw/wiki/Examples).
+
 # Examples
+
+For more real examples check [Examples](https://github.com/cyga/www_fdw/wiki/Examples).
 
 Extension installation:
 
