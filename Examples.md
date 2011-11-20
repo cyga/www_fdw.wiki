@@ -1,9 +1,78 @@
 # Twitter
 
-# Twitter with __request_serialize_callback__
+Following is simplest example for twitter without any callbacks:
 
-# Example with __response_deserialize_callback__
+    DROP EXTENSION IF EXISTS www_fdw CASCADE;
+    CREATE EXTENSION www_fdw;
+    CREATE SERVER www_fdw_server_twitter FOREIGN DATA WRAPPER www_fdw OPTIONS
+        (uri 'http://search.twitter.com/search.json');
+    CREATE USER MAPPING FOR current_user SERVER www_fdw_server_twitter;
+    CREATE FOREIGN TABLE www_fdw_twitter (
+        /* parameters used in request */
+        q text,
+        page text,
+        rpp text,
+        result_type text,
 
-# Example with __response_iterate_callback__
+        /* fields in response */
+        created_at text,
+        from_user text,
+        from_user_id text,
+        from_user_id_str text,
+        geo text,
+        id text,
+        id_str text,
+        is_language_code text,
+        profile_image_url text,
+        source text,
+        text text,
+        to_user text,
+        to_user_id text
+    ) SERVER www_fdw_server_twitter;
+
+As far as you can see fields in `www_fdw_twitter table` can be divided into 2 groups:
+
+* fields used in request;
+* response fields.
+
+Fields those are used in request will be null in response, nonetheless they give us easy way for specifying queries. You can check current twitter search API [here](https://dev.twitter.com/docs/api/1/get/search).
+
+Simple query (response `text` field is truncated for the sake of formatting (same in the father examples)):
+
+    postgres=# select id,substr(text,1,30)||'...' from www_fdw_twitter where q='postgres';
+        id     |                        ?column?                       
+    ------------+---------------------------------------------------------
+    2147483647 | http://t.co/NfrK4B2T この項目かな...
+    2147483647 | Database Developer - Datenbank...
+    2147483647 | Web hosting news: devoted e107...
+    2147483647 | RT @sora_h: まあGAEがオワコンでゴミであること...
+    2147483647 | Postgres suena demasiado a Pos...
+    2147483647 | @sgerrand Yes, this is only ab...
+    2147483647 | RT @soudai1025: xmlを吐くためにpostg...
+    2147483647 | xmlを吐くためにpostgresにテーブル作ってテストデー...
+    2147483647 | Macでpostgresにmagic3を入れようとしたらエラ...
+    2147483647 | Linux results for that Postgre...
+    2147483647 | http://t.co/1nSyFydm Enterpris...
+    2147483647 | EnterpriseDB's Karen Padir: Fr...
+    2147483647 | DBはSQLiteも選択肢に入れて自分が使いやすいやつでいい...
+    2147483647 | RT @soudai1025: とりあえずFTPとsshとア...
+    2147483647 | RT @soudai1025: とりあえずFTPとsshとア...
+    (15 rows)
+
+More sophisticated one:
+
+    postgres=# select id,substr(text,1,30)||'...' from www_fdw_twitter where q='postgres' and page='2' and rpp='3';
+        id     |                     ?column?                     
+    ------------+--------------------------------------------------
+    2147483647 | RT @sora_h: まあGAEがオワコンでゴミであること...
+    2147483647 | Postgres suena demasiado a Pos...
+    2147483647 | @sgerrand Yes, this is only ab...
+    (3 rows)
+
+Awesome, right?
+
+The trick is made by auto request serialization and auto response parsing. Basically auto request serialization process converts __" where column0=value0 and ..."__ into __"?column0=value0&..."__. Auto response parsing gets __"First array (with all elements of the same type/structure) will be returned (breadth-first search)"__. Details are in [documentation](https://github.com/cyga/www_fdw/wiki/Documentation).
 
 # Google search
+
+# Examples with callbacks (__request_serialize_callback__, __response_deserialize_callback__, __response_iterate_callback__)
