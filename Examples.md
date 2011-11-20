@@ -185,6 +185,39 @@ It parses responses like:
 
 # Example with __response_iterate_callback__
 
+Here we have example almost the same as the previous one for twitter, but it reverses string for "text" field for each parsed row:
+
+    DROP EXTENSION IF EXISTS www_fdw CASCADE;
+    CREATE EXTENSION www_fdw;
+    CREATE SERVER www_fdw_server_test FOREIGN DATA WRAPPER www_fdw
+        OPTIONS (uri 'http://search.twitter.com/search.json',             
+            response_iterate_callback 'test_response_iterate_callback');
+    CREATE USER MAPPING FOR current_user SERVER www_fdw_server_test;      
+    CREATE FOREIGN TABLE www_fdw_test (
+        /* parameters used in request */                                  
+        q text,
+        page text,
+        rpp text,
+        result_type text,                                                 
+
+        /* fields in response */                                          
+        text text
+    ) SERVER www_fdw_server_test;                                         
+    CREATE OR REPLACE FUNCTION test_response_iterate_callback
+        (options WWWFdwOptions, INOUT tuple www_fdw_test) AS $$
+    BEGIN
+        RAISE DEBUG 'options parameter: %', options;                      
+        RAISE DEBUG 'tuple parameter: %', tuple;                          
+        tuple.text := reverse(tuple.text);
+    END; $$ LANGUAGE PLPGSQL;                                             
+
+    postgres=# select text from www_fdw_test where q='postgres' limit 2;
+                                                        text                                                        
+    -------------------------------------------------------------------------------------------------------------------
+    boj# MyT1eXIr/oc.t//:ptth AM ,orobxoF ni k031 ot xuniL LQS/sergtsoP/LTE - tcetihcrA esabataD/ABD erohS htuoS :boJ
+     .sppa orPxoF lausiV rof tnemecalper tseb eht si sergtsoP dna 0.2 xfavaJ kniht I vrgnXYJ9/oc.t//:ptth
+    (2 rows)
+
 # Example with __request_serialize_callback__
 
 Request callback is the hardest one, that's why it's left as the last example.
