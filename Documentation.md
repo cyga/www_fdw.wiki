@@ -26,13 +26,14 @@ Each FDW will have following configuration options:
 * __method_insert__ - http method for insert command, default value - "PUT";
 * __method_delete__ - http method for delete command, default value - "DELETE";
 * __method_update__ - http method for update command, default value - "POST";
+* __request_user_agent__ - "User-Agent" http header to use, default "www_fdw postgres extension";
 * __request_serialize_callback__ - callback for forming request (for non standard cases, will be covered later);
 * __request_serialize_type__ - type which shows how quals are passed to the request_serialize_callback, possible value:
     * __log__ - default, same serialization as with debug_print_parse option;
     * __null__ - doesn't specify it and pass as null value;
     * __json__ - tree is serialized into json string;
     * __xml__ - tree is serialized into xml string;
-* request_serialize_human_readable - formatted/intended quals, possible value:
+* __request_serialize_human_readable__ - formatted/intended quals, possible value:
     * __0__ - no;
     * __1__ - yes;
 * __response_type__ - web service response content type, possible values:
