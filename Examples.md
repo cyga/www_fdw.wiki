@@ -109,6 +109,35 @@ Here is example for google search usage:
 
 It's also very easy as twitter's one. It's here for the reference that you can use parameters in the url (`https://ajax.googleapis.com/ajax/services/search/web?v=1.0`). [Here](http://code.google.com/apis/websearch/docs/) you can find documentation for Google search API
 
+# Wiki XML API
+
+Another example is for XML format. It's [Wiki OpenSearch API](http://www.mediawiki.org/wiki/API:Opensearch):
+
+    DROP EXTENSION IF EXISTS www_fdw CASCADE;                             
+    CREATE EXTENSION www_fdw;                                             
+    CREATE SERVER www_fdw_server_wiki FOREIGN DATA WRAPPER www_fdw
+        OPTIONS (uri 'http://en.wikipedia.org/w/api.php?action=opensearch&namespace=0&format=xml',
+            response_type 'xml');
+    CREATE USER MAPPING FOR current_user SERVER www_fdw_server_wiki;      
+    CREATE FOREIGN TABLE www_fdw_wiki (
+        /* parameters used in request */                                  
+        search text,
+        "limit" text,
+        
+        /* fields in response */                                          
+        "Text" text,
+        "Description" text,                                               
+        "Url" text
+    ) SERVER www_fdw_server_wiki;                                         
+    
+    postgres=# select "Text",substring("Description",1,25)||'...',"Url"
+        from www_fdw_wiki where search='postgres' and "limit"='2';     
+        Text     |           ?column?           |                    Url
+    --------------+------------------------------+-------------------------------------------
+    PostgreSQL   | PostgreSQL, often simply ... | http://en.wikipedia.org/wiki/PostgreSQL
+    EnterpriseDB | EnterpriseDB is a private... | http://en.wikipedia.org/wiki/EnterpriseDB
+    (2 rows)
+
 # Example with __response_deserialize_callback__
 
 # Example with __response_iterate_callback__
