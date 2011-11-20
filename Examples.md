@@ -117,3 +117,45 @@ It's also very easy as twitter's one. It's here for the reference that you can u
 
 Request callback is the hardest one, that's why it's left as the last example.
 
+Basically processing of request with callback depends on `request_serialize_type`. It specifies how "quals" (tree for parsed where statement) have to be serialized. Following options are available:
+
+* log - default, same serialization as with debug_print_parse option for postgres;
+* null - doesn't serialize quals and pass null value instead;
+* json - quals tree is serialized into json string;
+* xml - quals tree is serialized into xml string.
+
+Following is an example from `test/request-serialize-callback-type-json.sql`:
+
+    DROP EXTENSION IF EXISTS www_fdw CASCADE;
+    CREATE EXTENSION www_fdw;
+    CREATE SERVER www_fdw_server_test FOREIGN DATA WRAPPER www_fdw
+        OPTIONS (uri 'http://localhost:7777',
+            request_serialize_callback 'test_request_serialize_callback',
+            request_serialize_type 'json');
+    CREATE USER MAPPING FOR current_user SERVER www_fdw_server_test;
+    CREATE FOREIGN TABLE www_fdw_test (
+        title text,                                                     
+        link text,
+        snippet text
+    ) SERVER www_fdw_server_test;
+    CREATE OR REPLACE FUNCTION test_request_serialize_callback(options WWWFdwOptions,
+        quals text, INOUT url text, INOUT post WWWFdwPostParameters) AS $$
+    BEGIN
+        RAISE DEBUG 'options parameter: %', options;
+        RAISE INFO 'quals parameter: %', quals;
+        RAISE DEBUG 'url parameter: %', url;
+        RAISE DEBUG 'post parameter: %', post;
+    END; $$ LANGUAGE PLPGSQL;
+
+You have following arguments to your callback:
+
+* options WWWFdwOptions                 - options specified to extension/server/user;
+* quals text                            - serialized quals tree;
+* INOUT url text                        - url, OUT parameter;
+* INOUT post WWWFdwPostParameters       - post parameters, OUT parameter.
+
+So you can try to parse quals for better control over query parameters processing. Nonetheless it's not an easy task. You can switch on/off `request_serialize_human_readable` parameter (1/0) in order to have serialized quals string indented.
+
+Also you can modify url according to quals or specify post parameters if any.
+
+In general it's not an easy task to handle request and I can't see any easier general way for achieving this. Nonetheless you have great control over possible cases.
