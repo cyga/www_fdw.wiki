@@ -69,10 +69,51 @@ More sophisticated one:
     2147483647 | @sgerrand Yes, this is only ab...
     (3 rows)
 
-Awesome, right?
+Easy, right?
 
 The trick is made by auto request serialization and auto response parsing. Basically auto request serialization process converts __" where column0=value0 and ..."__ into __"?column0=value0&..."__. Auto response parsing gets __"First array (with all elements of the same type/structure) will be returned (breadth-first search)"__. Details are in [documentation](https://github.com/cyga/www_fdw/wiki/Documentation).
 
 # Google search
 
-# Examples with callbacks (__request_serialize_callback__, __response_deserialize_callback__, __response_iterate_callback__)
+Here is example for google search usage:
+
+    DROP EXTENSION IF EXISTS www_fdw CASCADE;
+    CREATE EXTENSION www_fdw;
+    CREATE SERVER www_fdw_server_google_search FOREIGN DATA WRAPPER www_fdw
+        OPTIONS (uri 'https://ajax.googleapis.com/ajax/services/search/web?v=1.0');
+    CREATE USER MAPPING FOR current_user SERVER www_fdw_server_google_search;
+    CREATE FOREIGN TABLE www_fdw_google_search (
+        /* parameters used in request */
+        q text,
+
+        /* fields in response */
+        GsearchResultClass text,
+        unescapedUrl text,
+        url text,
+        visibleUrl text,
+        cacheUrl text,
+        title text,
+        titleNoFormatting text,
+        content text
+    ) SERVER www_fdw_server_google_search;
+        
+    postgres=# select url,substring(title,1,25)||'...',substring(content,1,25)||'...'
+        from www_fdw_google_search where q='postgres';
+                    url                   |           ?column?           |           ?column?           
+    -----------------------------------------+------------------------------+------------------------------
+    http://www.postgresql.org/              | <b>PostgreSQL</b>: The wo... | Sophisticated open-source...
+    http://www.postgresql.org/download/     | <b>PostgreSQL</b>: Downlo... | The core of the <b>Postgr...
+    http://www.postgresql.org/docs/         | <b>PostgreSQL</b>: Docume... | There is a wealth of <b>P...
+    http://en.wikipedia.org/wiki/PostgreSQL | <b>PostgreSQL</b> - Wikip... | <b>PostgreSQL</b>, often ...
+    (4 rows)
+
+It's also very easy as twitter's one. It's here for the reference that you can use parameters in the url (`https://ajax.googleapis.com/ajax/services/search/web?v=1.0`). [Here](http://code.google.com/apis/websearch/docs/) you can find documentation for Google search API
+
+# Example with __response_deserialize_callback__
+
+# Example with __response_iterate_callback__
+
+# Example with __request_serialize_callback__
+
+Request callback is the hardest one, that's why it's left as the last example.
+
