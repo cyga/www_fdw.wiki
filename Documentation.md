@@ -130,12 +130,15 @@ Extension installation:
 Example for [Google search API](http://code.google.com/apis/customsearch/v1/overview.html):
 
     CREATE SERVER www_fdw_google_search_server FOREIGN DATA WRAPPER www_fdw 
-        OPTIONS (uri 'https://www.googleapis.com/customsearch/v1?alt=qson&key=KEY');
+        OPTIONS (uri 'https://ajax.googleapis.com/ajax/services/search/web?v=1.0');
+
+    CREATE USER MAPPING FOR current_user SERVER www_fdw_google_search_server;
 
     CREATE FOREIGN TABLE www_fdw_google_search (
       title text,
       link text,
-      snippet text
+      snippet text,
+      q text /* used for easy query specifying */
     ) SERVER www_fdw_google_search_server;
 
 Queries examples:
