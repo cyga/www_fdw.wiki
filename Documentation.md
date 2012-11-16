@@ -2,7 +2,7 @@ Provides ability to work with data from web services using SQL.
 
 # Benefits
 
-* ability to select data from web service using different criterias (filters, sort, aggregation, other sql features);
+* ability to select data from web service using different criteria (filters, sort, aggregation, other sql features);
 * ability to join/union data from web service with other table data (probably output of another web service);
 * export of data from web service into table view; 
 * common interface for any web service.
