@@ -164,8 +164,8 @@ Following is example from `test/xml-response-deserialize-callback.sql`:
         snippet text;
         r RECORD;
     BEGIN
-        RAISE DEBUG 'options parameter: %', options;
-        RAISE DEBUG 'response parameter: %', response;
+        RAISE NOTICE 'options parameter: %', options;
+        RAISE NOTICE 'response parameter: %', response;
         FOR rows IN SELECT unnest(xpath('/doc/rows/row', response)) LOOP
             title := (xpath('/row/title/text()', rows.unnest))[1];
             link := (xpath('/row/link/text()', rows.unnest))[1];
@@ -208,8 +208,8 @@ Here we have example almost the same as the previous one for twitter, but it rev
     CREATE OR REPLACE FUNCTION test_response_iterate_callback
         (options WWWFdwOptions, INOUT tuple www_fdw_test) AS $$
     BEGIN
-        RAISE DEBUG 'options parameter: %', options;                      
-        RAISE DEBUG 'tuple parameter: %', tuple;                          
+        RAISE NOTICE 'options parameter: %', options;                      
+        RAISE NOTICE 'tuple parameter: %', tuple;                          
         tuple.text := reverse(tuple.text);
     END; $$ LANGUAGE PLPGSQL;                                             
 
@@ -248,10 +248,10 @@ Following is an example from `test/request-serialize-callback-type-json.sql`:
     CREATE OR REPLACE FUNCTION test_request_serialize_callback(options WWWFdwOptions,
         quals text, INOUT url text, INOUT post WWWFdwPostParameters) AS $$
     BEGIN
-        RAISE DEBUG 'options parameter: %', options;
-        RAISE INFO 'quals parameter: %', quals;
-        RAISE DEBUG 'url parameter: %', url;
-        RAISE DEBUG 'post parameter: %', post;
+        RAISE NOTICE 'options parameter: %', options;
+        RAISE NOTICE 'quals parameter: %', quals;
+        RAISE NOTICE 'url parameter: %', url;
+        RAISE NOTICE 'post parameter: %', post;
     END; $$ LANGUAGE PLPGSQL;
 
 You have following arguments to your callback:
