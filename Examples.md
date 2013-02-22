@@ -111,6 +111,76 @@ Here is example for google search usage:
 
 It's also very easy as twitter's one. It's here for the reference that you can use parameters in the url (`https://ajax.googleapis.com/ajax/services/search/web?v=1.0`). [Here](http://code.google.com/apis/websearch/docs/) you can find documentation for Google search API
 
+
+## Google maps API
+
+Here is example for google maps API:
+
+    DROP EXTENSION IF EXISTS www_fdw CASCADE;                             
+    CREATE EXTENSION www_fdw;                                             
+    CREATE SERVER www_fdw_server_geocoder_google FOREIGN DATA WRAPPER www_fdw
+        OPTIONS (uri 'maps.googleapis.com/maps/api/geocode/xml?sensor=false',
+            response_type 'xml', response_deserialize_callback 'test_response_deserialize_callback');
+
+    CREATE USER MAPPING FOR current_user SERVER www_fdw_server_geocoder_google;      
+    CREATE FOREIGN TABLE www_fdw_geocoder_google (
+        /* parameters used in request */                                  
+        address text,
+
+        /* fields in response */                                          
+        "type" text,
+        "formatted_address" text,
+        "lat" text,
+        "lng" text,
+        "location_type" text
+    ) SERVER www_fdw_server_geocoder_google; 
+    CREATE OR REPLACE FUNCTION test_response_deserialize_callback(options WWWFdwOptions, response xml)
+        RETURNS SETOF www_fdw_geocoder_google AS $$
+    DECLARE
+        rows RECORD;
+        address text;
+        type text;
+        formatted_address text;
+        lat text;
+        lng text;
+        location_type text;
+        r RECORD;
+    BEGIN
+        RAISE INFO 'options parameter: %', options;
+        RAISE INFO 'response parameter: %', response;
+        FOR rows IN SELECT unnest(xpath('/GeocodeResponse/result', response)) LOOP
+            type := (xpath('/result/type/text()', rows.unnest))[1];
+            formatted_address := (xpath('/result/formatted_address/text()', rows.unnest))[1];
+            lat := (xpath('/result/geometry/location/lat/text()', rows.unnest))[1];
+            lng := (xpath('/result/geometry/location/lng/text()', rows.unnest))[1];
+            location_type := (xpath('/result/geometry/location_type/text()', rows.unnest))[1];
+            r := ROW(address, type, formatted_address, lat, lng, location_type);
+            RETURN NEXT r;
+        END LOOP;
+    END; $$ LANGUAGE PLPGSQL;
+        
+    postgres=# select * from www_fdw_geocoder_google where address='1600 Amphitheatre Parkway,Mountain View, CA';
+     address |      type      |                    formatted_address                    |    lat     |     lng      | location_type 
+    ---------+----------------+---------------------------------------------------------+------------+--------------+---------------
+             | street_address | 1600 Amphitheatre Parkway, Mountain View, CA 94043, USA | 37.4221941 | -122.0845932 | ROOFTOP
+    (1 row)
+
+    postgres=# select * from www_fdw_geocoder_google where address='Lenina str';
+    address | type  |                            formatted_address                             |    lat     |    lng     |  location_type 
+    --------+-------+--------------------------------------------------------------------------+------------+------------+------------------
+            | route | Myru avenue, Chernihiv, Chernihivs'ka oblast, Ukraine                    | 51.5052790 | 31.2821798 | GEOMETRIC_CENTER
+            | route | Lenina Street, Naryn, Kyrgyzstan                                         | 41.4259113 | 75.9641129 | GEOMETRIC_CENTER
+            | route | Lenina Street, Cherkas'ka oblast, Ukraine                                | 49.5260500 | 31.7381490 | GEOMETRIC_CENTER
+            | route | Lenina street, Smila, Cherkas'ka oblast, Ukraine                         | 49.2273820 | 31.8563590 | GEOMETRIC_CENTER
+            | route | Lenina street, Berdychiv, Zhytomyrs'ka oblast, Ukraine                   | 49.9112730 | 28.5883189 | GEOMETRIC_CENTER
+            | route | Lenina street, Sofiivs'ka Borshchahivka, Kyivs'ka oblast, Ukraine, 08131 | 50.4088780 | 30.3577571 | GEOMETRIC_CENTER
+            | route | Lenina street, Koktebel', Crimea, Ukraine, 98186                         | 44.9600250 | 35.2388678 | GEOMETRIC_CENTER
+            | route | Lenina street, Sudak, Crimea, Ukraine                                    | 44.8525730 | 34.9763101 | GEOMETRIC_CENTER
+            | route | Lenina street, Chernihivka, Zaporiz'ka oblast, Ukraine                   | 47.1967920 | 36.1972080 | GEOMETRIC_CENTER
+            | route | Lenina street, Hostomel', Kyivs'ka oblast, Ukraine                       | 50.5759920 | 30.2665500 | GEOMETRIC_CENTER
+            | route | Lenina street, Poltava, Poltavs'ka oblast, Ukraine                       | 49.5804870 | 34.5690125 | GEOMETRIC_CENTER
+    (11 rows)
+
 ## Wiki XML API
 
 Another example is for XML format. It's [Wiki OpenSearch API](http://www.mediawiki.org/wiki/API:Opensearch):
