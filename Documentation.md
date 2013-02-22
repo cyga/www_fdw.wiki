@@ -92,8 +92,8 @@ Example:
         snippet text;
         r RECORD;
     BEGIN
-        RAISE DEBUG 'options parameter: %', options;
-        RAISE DEBUG 'response parameter: %', response;
+        RAISE NOTICE 'options parameter: %', options;
+        RAISE NOTICE 'response parameter: %', response;
         FOR rows IN SELECT unnest(xpath('/doc/rows/row', response)) LOOP
             title := (xpath('/row/title/text()', rows.unnest))[1];
             link := (xpath('/row/link/text()', rows.unnest))[1];
