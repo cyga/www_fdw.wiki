@@ -43,6 +43,11 @@ Each FDW will have following configuration options:
 * __response_deserialize_callback__ - callback for parsing responses of "other" type;
 * __response_iterate_callback__ - callback for extracting/iterating rows from response.
 
+* __ssl_cert__  - corresponds to [CURLOPT_SSLCERT](http://curl.haxx.se/libcurl/c/CURLOPT_SSLCERT.html)
+* __ssl_key__ - corresponds to [CURLOPT_SSLKEY](http://curl.haxx.se/libcurl/c/CURLOPT_SSLKEY.html)
+* __cainfo__ - used to specify a custom certificate (crt file path) [CURLOPT_CAINFO](http://curl.haxx.se/libcurl/c/CURLOPT_CAINFO.html)	
+* __proxy__ - proxy server to use instead of going direct [CURLOPT_PROXY](http://curl.haxx.se/libcurl/c/CURLOPT_PROXY.html)	
+
 # Commands
 
 There is following correspondence between sql commands and http methods:
