@@ -45,7 +45,7 @@ Each FDW will have following configuration options:
 
 * __ssl_cert__  - corresponds to [CURLOPT_SSLCERT](http://curl.haxx.se/libcurl/c/CURLOPT_SSLCERT.html)
 * __ssl_key__ - corresponds to [CURLOPT_SSLKEY](http://curl.haxx.se/libcurl/c/CURLOPT_SSLKEY.html)
-* __cainfo__ - used to specify a custom certificate (crt file path) [CURLOPT_CAINFO](http://curl.haxx.se/libcurl/c/CURLOPT_CAINFO.html)	
+* __cainfo__ - used to specify a certificate authority bundle file (crt file path) [CURLOPT_CAINFO](http://curl.haxx.se/libcurl/c/CURLOPT_CAINFO.html)	
 * __proxy__ - proxy server to use instead of going direct [CURLOPT_PROXY](http://curl.haxx.se/libcurl/c/CURLOPT_PROXY.html)	
 
 # Commands
