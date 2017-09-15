@@ -27,6 +27,7 @@ Each FDW will have following configuration options:
 * __method_delete__ - http method for delete command, default value - "DELETE";
 * __method_update__ - http method for update command, default value - "POST";
 * __request_user_agent__ - "User-Agent" http header to use, default "www_fdw postgres extension";
+* __request_user_header__ - additional http header to use, default "";
 * __request_serialize_callback__ - callback for forming request (for non standard cases, will be covered later);
 * __request_serialize_type__ - type which shows how quals are passed to the request_serialize_callback, possible value:
     * __log__ - default, same serialization as with debug_print_parse option;
